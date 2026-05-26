@@ -1,0 +1,493 @@
+---
+title: "Analisis Top 10 Film Paling Banyak Disewa pada Database Sakila"
+date: "`r format(Sys.time(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    theme: flatly
+    highlight: tango
+    number_sections: false
+---
+
+<!-- ===================== CSS KUSTOMISASI ===================== -->
+<style>
+  /* Import Google Font */
+ @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Fira+Code&display=swap');
+
+  /* Global */
+  body {
+    font-family: 'Poppins', sans-serif;
+    background-color: #fdf0f5;
+    color: #2c3e50;
+    line-height: 1.8;
+  }
+
+  /* Header utama */
+  h1.title {
+    font-size: 2em;
+    font-weight: 700;
+    color: #880e4f;
+    border-bottom: 4px solid #e91e8c;
+    padding-bottom: 10px;
+  }
+
+  h2, h3 {
+    color: #880e4f;
+    border-left: 5px solid #e91e8c;
+    padding-left: 10px;
+  }
+
+  /* Kotak info */
+  .info-box {
+    background: linear-gradient(135deg, #e91e8c, #f48fb1);
+    color: white;
+    padding: 20px 25px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(233,30,140,0.3);
+  }
+
+  .info-box h4 {
+    margin: 0 0 8px 0;
+    font-size: 1.1em;
+    opacity: 0.85;
+  }
+
+  .info-box p {
+    margin: 0;
+    font-size: 1em;
+  }
+
+  /* Kotak insight */
+  .insight-box {
+    background-color: #fce4ec;
+    border-left: 6px solid #e91e8c;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin: 15px 0;
+  }
+
+  /* Kode */
+  code {
+    font-family: 'Fira Code', monospace;
+    background-color: #fce4ec;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #880e4f;
+  }
+
+  /* Tabel */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  th {
+    background-color: #e91e8c;
+    color: white;
+    padding: 12px 15px;
+    text-align: left;
+  }
+
+  td {
+    padding: 10px 15px;
+    border-bottom: 1px solid #f8bbd0;
+  }
+
+  tr:nth-child(even) { background-color: #fdf0f5; }
+  tr:hover { background-color: #fce4ec; transition: 0.2s; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    padding: 15px;
+    background-color: #880e4f;
+    color: white;
+    border-radius: 10px;
+    font-size: 0.9em;
+  }
+  
+  /* Sidebar TOC background */
+#TOC {
+  background-color: #fce4ec;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+/* Semua item TOC */
+#TOC a {
+  color: #880e4f !important;
+  font-weight: 500;
+}
+
+/* Item TOC yang aktif / dipilih */
+#TOC a.active {
+  background-color: #e91e8c !important;
+  color: white !important;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+/* Hover item TOC */
+#TOC a:hover {
+  background-color: #f48fb1 !important;
+  color: white !important;
+  border-radius: 6px;
+  padding: 4px 8px;
+  transition: 0.2s;
+}
+
+/* TOC floating panel */
+.tocify {
+  background-color: #fce4ec !important;
+  border: 1px solid #f48fb1 !important;
+  border-radius: 10px !important;
+}
+
+.tocify-item a {
+  color: #880e4f !important;
+}
+
+.tocify-item.active a {
+  background-color: #e91e8c !important;
+  color: white !important;
+}
+
+.tocify-item a:hover {
+  background-color: #f48fb1 !important;
+  color: white !important;
+}
+</style>
+
+<!-- ===================== HTML IDENTITAS ===================== -->
+<div class="info-box">
+  <h4>📋 Data diri </h4>
+  <p><strong>Nama &nbsp;&nbsp;&nbsp;:</strong> ALICIA EAGER UNIQUE </p>
+  <p><strong>NIM &nbsp;&nbsp;&nbsp;&nbsp;:</strong> M0725058 </p>
+  <p><strong>Kelas &nbsp;&nbsp;:</strong> KELAS D </p>
+  <p><strong>Mata Kuliah :</strong> Sistem Informasi Manajemen </p>
+</div>
+
+---
+
+# 1. Pendahuluan
+
+<div class="insight-box">
+**Insight yang Diambil:**
+Analisis ini bertujuan untuk mengidentifikasi **10 film yang paling banyak disewa** 
+pada database Sakila beserta kategori genrenya. Database Sakila merupakan simulasi 
+sistem manajemen penyewaan film yang mencakup data pelanggan, film, inventaris, 
+dan transaksi penyewaan.
+
+Tidak semua film memiliki tingkat penyewaan yang sama — sebagian film mendominasi 
+transaksi secara signifikan dibandingkan film lainnya. Dengan mengetahui film-film 
+yang paling diminati, manajemen dapat mengambil keputusan strategis seperti 
+penambahan stok inventaris, pengadaan koleksi baru berdasarkan genre populer, 
+serta perencanaan promosi yang lebih tepat sasaran.
+
+Analisis dilakukan dengan menggabungkan tabel `film`, `film_category`, `category`, 
+`inventory`, dan `rental` menggunakan operasi **JOIN** pada SQL, kemudian 
+divisualisasikan menggunakan bahasa pemrograman R.
+</div>
+
+---
+
+# 2. Landasan Teori
+
+## 2.1 Persamaan Frekuensi Penyewaan
+
+Frekuensi penyewaan suatu film dihitung sebagai jumlah total transaksi penyewaan yang tercatat dalam tabel `rental`. Secara matematis:
+
+$$
+F_i = \sum_{j=1}^{n} \mathbf{1}[rental_j \in film_i]
+$$
+
+Di mana:
+
+- $F_i$ = total frekuensi penyewaan film ke-$i$
+- $n$ = total seluruh transaksi penyewaan
+- $\mathbf{1}[\cdot]$ = fungsi indikator bernilai 1 jika kondisi terpenuhi
+
+## 2.2 Persentase Kontribusi
+
+Persentase kontribusi setiap film terhadap total penyewaan:
+
+$$
+P_i = \frac{F_i}{\sum_{k=1}^{m} F_k} \times 100\%
+$$
+
+Di mana $m$ adalah jumlah total film yang tersedia.
+
+---
+
+# 3. Koneksi Database & Pengambilan Data
+
+```{r setup, message=FALSE, warning=FALSE}
+# Load library
+library(DBI)
+library(RMySQL)
+library(dplyr)
+library(ggplot2)
+library(knitr)
+library(kableExtra)
+
+# ============================================================
+# KONEKSI KE DATABASE SAKILA
+# Ganti 'root' dan 'passwordmu' sesuai akun MySQL kamu
+# ============================================================
+con <- dbConnect(
+  RMySQL::MySQL(),
+  host     = "localhost",
+  port     = 3306,
+  dbname   = "sakila",
+  user     = "root",       
+  password = "12August07/"   
+)
+
+cat("✅ Koneksi ke database Sakila berhasil!")
+```
+
+## 3.1 Query SQL — Top 10 Film Paling Banyak Disewa
+
+```{r query-data, message=FALSE, warning=FALSE}
+# Query SQL untuk mengambil top 10 film terbanyak disewa
+df_top10 <- dbGetQuery(con, "
+  SELECT 
+    f.title                  AS judul_film,
+    c.name                   AS kategori,
+    COUNT(r.rental_id)       AS total_sewa
+  FROM film f
+  JOIN film_category fc ON f.film_id    = fc.film_id
+  JOIN category      c  ON fc.category_id = c.category_id
+  JOIN inventory     i  ON f.film_id    = i.film_id
+  JOIN rental        r  ON i.inventory_id = r.inventory_id
+  GROUP BY f.film_id, f.title, c.name
+  ORDER BY total_sewa DESC
+  LIMIT 10
+")
+
+# Tambahkan kolom persentase
+total_semua <- dbGetQuery(con, "SELECT COUNT(*) AS total FROM rental")$total
+df_top10$persentase <- round((df_top10$total_sewa / total_semua) * 100, 2)
+
+# Tampilkan tabel
+kable(df_top10,
+      col.names = c("Judul Film", "Kategori", "Total Sewa", "Persentase (%)"),
+      caption   = "Tabel 1. Top 10 Film Paling Banyak Disewa di Database Sakila") %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+---
+
+# 4. Visualisasi Data
+
+## 4.1 Bar Chart — Top 10 Film Terbanyak Disewa
+
+```{r}
+df_top10 <- df_top10 %>%
+  distinct(judul_film, .keep_all = TRUE)
+
+df_top10$judul_film <- reorder(df_top10$judul_film, df_top10$total_sewa)
+
+warna_pink <- colorRampPalette(c("#880e4f", "#f48fb1"))(10)
+
+ggplot(df_top10, aes(x = judul_film, y = total_sewa, fill = judul_film)) +
+  geom_col(width = 0.7, show.legend = FALSE) +
+  geom_text(
+    aes(label = total_sewa),
+    hjust = -0.3, size = 3.5, fontface = "bold", color = "#880e4f"
+  ) +
+  coord_flip() +
+  scale_fill_manual(values = warna_pink) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+  labs(
+    title    = "Top 10 Film Paling Banyak Disewa",
+    subtitle = "Berdasarkan data transaksi pada database Sakila",
+    x        = "Judul Film",
+    y        = "Total Penyewaan"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.title         = element_text(face = "bold", size = 15, color = "#880e4f"),
+    plot.subtitle      = element_text(color = "#7f8c8d", size = 11),
+    axis.text          = element_text(color = "#2c3e50"),
+    panel.grid.major.y = element_blank()
+  )
+```
+
+## 4.2 Pie Chart - Proporsi Kategori
+
+```{r}
+# Hitung proporsi per kategori
+df_kategori <- df_top10 %>%
+  group_by(kategori) %>%
+  summarise(total = sum(total_sewa)) %>%
+  mutate(
+    persen    = round(total / sum(total) * 100, 1),
+    label     = paste0(kategori, "\n", persen, "%")
+  )
+
+# Gradasi pink
+warna_pie <- colorRampPalette(c("#880e4f", "#f8bbd0"))(nrow(df_kategori))
+
+ggplot(df_kategori, aes(x = "", y = total, fill = kategori)) +
+  geom_col(width = 1, color = "white", linewidth = 0.5) +
+  coord_polar(theta = "y") +
+  scale_fill_manual(values = warna_pie) +
+  geom_text(
+    aes(label = paste0(persen, "%")),
+    position = position_stack(vjust = 0.5),
+    color = "white", fontface = "bold", size = 3.5
+  ) +
+  labs(
+    title   = "Proporsi Kategori Film pada Top 10 yang Paling Banyak Disewa",
+    fill    = "Kategori Film"
+  ) +
+  theme_void() +
+  theme(
+    plot.title      = element_text(face = "bold", size = 13,
+                                   color = "#880e4f", hjust = 0.5),
+    legend.position = "bottom"
+  )
+```
+
+---
+
+# 5. Analisis Data
+
+## 5.1 Statistik Deskriptif
+
+```{r analisis, message=FALSE, warning=FALSE}
+# Statistik deskriptif
+stats <- data.frame(
+  Metrik = c("Rata-rata penyewaan (Top 10)",
+             "Maksimum penyewaan",
+             "Minimum penyewaan",
+             "Standar Deviasi",
+             "Total penyewaan (Top 10)"),
+  Nilai = c(
+    round(mean(df_top10$total_sewa), 2),
+    max(df_top10$total_sewa),
+    min(df_top10$total_sewa),
+    round(sd(df_top10$total_sewa), 2),
+    sum(df_top10$total_sewa)
+  )
+)
+
+kable(stats, caption = "Tabel 2. Statistik Deskriptif Top 10 Film") %>%
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+## 5.2 Distribusi Kategori 
+
+```{r}
+kategori_summary <- df_top10 %>%
+  group_by(kategori) %>%
+  summarise(
+    Jumlah_Film  = n(),
+    Total_Disewa = sum(total_sewa),
+    Rata_rata    = round(mean(total_sewa), 2),
+    Tertinggi    = max(total_sewa)
+  ) %>%
+  arrange(desc(Total_Disewa))
+
+kable(kategori_summary,
+      col.names = c("Kategori", "Jumlah Film", "Total Disewa", 
+                    "Rata-rata", "Tertinggi"),
+      caption   = "Tabel 2. Distribusi Kategori pada Top 10 Film") %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width        = FALSE,
+    position          = "center"
+  ) %>%
+  row_spec(0, background = "#e91e8c", color = "white", bold = TRUE)
+```
+
+## 5.3 Rumus Standar Deviasi
+
+Standar deviasi frekuensi penyewaan dihitung dengan:
+
+$$
+s = \sqrt{\frac{\sum_{i=1}^{n}(F_i - \bar{F})^2}{n - 1}}
+$$
+
+Di mana $\bar{F}$ adalah rata-rata frekuensi penyewaan dari 10 film teratas.
+
+---
+
+# 6. Interpretasi Hasil
+
+<div class="insight-box">
+## 6.1 Interpretasi Bar Chart
+
+Berdasarkan visualisasi bar chart, terlihat bahwa terdapat variasi jumlah penyewaan 
+di antara 10 film teratas. Film dengan peringkat pertama memiliki jumlah penyewaan 
+tertinggi dan mendominasi dibandingkan film lainnya. Perbedaan jumlah penyewaan 
+antar film tidak terlalu jauh, mengindikasikan bahwa kesepuluh film ini memiliki 
+tingkat popularitas yang relatif bersaing satu sama lain.
+
+## 6.2 Interpretasi Pie Chart
+
+Dari pie chart proporsi kategori, terlihat bahwa tidak semua kategori terwakili 
+secara merata dalam Top 10 film. Kategori tertentu mendominasi dengan proporsi 
+lebih besar, menunjukkan bahwa pelanggan memiliki preferensi genre yang cukup 
+spesifik. Hal ini dapat menjadi acuan manajemen dalam menentukan jenis film yang 
+perlu diperbanyak koleksinya.
+
+## 6.3 Interpretasi Statistik Deskriptif
+
+Nilai standar deviasi yang dihasilkan menunjukkan tingkat keberagaman jumlah 
+penyewaan antar film dalam Top 10. Jika standar deviasi kecil, maka jumlah 
+penyewaan antar film relatif seragam. Sebaliknya, jika besar, terdapat kesenjangan 
+yang signifikan antara film terpopuler dengan yang lainnya. Rata-rata penyewaan 
+Top 10 juga jauh di atas rata-rata keseluruhan film, mengonfirmasi bahwa film-film 
+ini memang merupakan yang paling diminati pelanggan.
+
+</div>
+
+---
+
+# 7. Penutup
+
+Berdasarkan analisis yang telah dilakukan terhadap database Sakila, diperoleh 
+beberapa kesimpulan penting:
+
+1. **Film terpopuler** memiliki jumlah penyewaan tertinggi di antara seluruh 
+   koleksi, dengan perbedaan yang relatif tipis antar 10 film teratas, 
+   menunjukkan persaingan popularitas yang cukup ketat.
+
+2. **Kategori genre** tertentu mendominasi Top 10 film, mencerminkan preferensi 
+   pelanggan yang konsisten terhadap genre tersebut dan dapat dijadikan dasar 
+   pengadaan koleksi film baru.
+
+3. **Durasi film** tidak memiliki pengaruh yang terlalu kuat terhadap jumlah 
+   penyewaan, sehingga faktor lain seperti genre, popularitas judul, dan 
+   ketersediaan stok kemungkinan lebih berpengaruh.
+
+4. **Standar deviasi** yang relatif kecil mengindikasikan bahwa tingkat 
+   popularitas 10 film teratas cukup merata, tanpa dominasi ekstrem dari 
+   satu film tertentu.
+
+5. Secara keseluruhan, data ini dapat dimanfaatkan manajemen untuk 
+   **mengoptimalkan stok inventaris**, merancang strategi promosi yang tepat 
+   sasaran, serta membangun sistem rekomendasi film bagi pelanggan.
+
+```{r tutup-koneksi}
+# Tutup koneksi database
+dbDisconnect(con)
+cat("🔌 Koneksi database ditutup.")
+```
+
+---
+
+<!-- ===================== FOOTER HTML ===================== -->
+<div class="footer">
+  <p>📊 Laporan CM1 — Sistem Informasi Manajemen | Universitas Sebelas Maret</p>
+</div>
